@@ -1,19 +1,136 @@
-
-
-
 local is_windows = package.config:sub(1, 1) == "\\"
 
-if(arg[#arg] == "") then
-  print("you gotta at least pass me a file to mess with")
+local fileWrapper = require(LuaUtilsE.fileWrapper)
+local getParam = require(LuaUtilsE.getInput)
+
+local flags = {}
+local targets = {}
+
+--strip the dashes off the command line arguments, check for some bat formatting on flags
+for argument in arg do
+  if  ((string.sub(argument, 1, 1) == "-") && ~(string.sub(argument,2,2) == "-")) then
+    print("arguments require two dashes!")
+    os.exit(1)
+  elseif ((string.sub(argument,1,1) == "-" && (string.sub(argument, 2, 2) == "-")) then 
+    flags[#flags + 1] = string.sub(argument, 3)
+  else
+    targets[#targets + 1] = argument
+end
+
+if #targets < 1 then
+  print("you gotta give me some target files to mess with!")
   os.exit(1)
 end
 
-fileWrapper = require(LuaUtilsE.fileWrapper)
-getParam = require(LuaUtilsE.getInput)
+if #targets > 1 then
+  print("dont support multiple targets yet")
+  os.exit(1)
+end
 
+local possibleFlags = {"ignore", "commentDelimiter", "recursive", "signature"}
+local configFile = getParam.getInput(flags, "config")
 
+for flag in flags do
+  if (~table.find(possibleFlags, flag)) && (flag ~= "config") then
+    print("did not recognize flag " .. flag)
+    print("\nsee README.md for options")_
+    os.exit(1)
+  end
+end
 
+local config = {["startingLine"],["endingLine"],["ignore"],["commentDelimiter"],["recursive"],["signature"]}
 
+if configFile then
+  configFileTable = fileWrapper.getFileAsTable(configFile)
+  for possibleFlag in possibleFlags do
+    currentParam = getParam.getInput(configTable, possibleFlag)
+    if currentParam then
+      config[string.sub(flag, 1, string.find(flag,":"))] = currentParam
+	else
+	  print("in config file " .. configFile .. " param " .. possibleFlag .. " not found. Continuing anyway")
+    end
+  end
+end
 
+for flag in flags do
+  config[string.sub(flag, 1, string.find(flag,":"))] = string.sub(flag, string.sub(flag, string.find(flag, ":") + 1))
+end
 
+local startLine = tonumber(config["startingLine"])
+local endLine = tonumber(config["endingLine"])
+
+if(string.find(config["commentDelimiter"], [[\]])) then
+  print("what did i tell you about those pesky backslashes??")
+  os.exit(1)
+end
+
+if #config["commentDelimiter"] > 2 then
+  print("surely you're not working with a lang that uses THAT for comments?")
+  os.exit(1)
+
+--TODO: add functionality for ignore, recursive, and signature flags
+
+for target in targets do
+  
+  currentTargetTable = fileWrapper.getFileAsTable(target)
+  
+  if endline > #currentTargetTable then
+    print("target " .. target .. " does not have " .. tostring(endlines) .. " number of lines" )
+	os.exit(1)
+  end
+  
+  local longestLineLen = 0
+  local longestLineIndex = 0
+  
+  for i = startLine, endLine do
+    if #currentTargetTable[i] > longestLineLen then
+	  longestLineLen = #currentTargetTable[i]
+	  longestLineIndex = i
+  end 
+  
+  for i = startLine, endLine do
+    local diff = longestLineLen - #currentTargetTable[i]
+	local numPrefixSpaces = (diff//2) + 1 -- this is apparently the syntax for integer division, rounding down
+	local numPostfixSpaces = (diff - numPrefixSpaces) +1
+	
+	newChars = {}
+	
+	for j in #config["commentDelimiter"] do
+	  newChars[#newChars + 1] = string.sub(config["commentDelimiter"], j, j)
+	end
+	
+	for j in 1, numPrefixSpaces do
+	  newChars[#newChars + 1] = " "
+	end
+	
+	for j in #currentTargetTable[i] do
+	  newChars[#newChars + 1] = string.sub(currentTargetTable[i], j, j)
+	end
+	
+	for j in 1, numPostfixSpaces do 
+	  newChars[#newChars + 1] = " "
+	end
+	
+	for j in #config["commentDelimiter"] do
+	  newChars[#newChars + 1] = string.sub(config["commentDelimiter"], j, j)
+	end
+	
+	currentTargetTable[i] = table.concat(newChars)
+
+  end
+  
+  local charToWrite = string.sub(config["commentDelimiter"], 1, 1)
+  local lineToAppend = {}
+  for j in 1, #currentTargetTable[longestLineIndex] do
+    lineToAppend[#lineToAppend + 1] = charToWrite
+  end
+  
+  local lineToAppendAsString = table.concat(lineToAppend)
+  
+  table.insert(currentTargetTable, startLine, lineToAppendAsString)
+  table.insert(currentTargetTable, endLine + 1, lineToAppendAsString)
+  
+  fileWrapper.writeTableToFile(currentTargetTable, target)
+  
+end
 
