@@ -1,20 +1,21 @@
 local is_windows = package.config:sub(1, 1) == "\\"
 
-local fileWrapper = require(LuaUtilsE.fileWrapper)
-local getParam = require(LuaUtilsE.getInput)
+local fileWrapper = require("LuaUtilsE.fileWrapper")
+local getInput = require("LuaUtilsE.getInput")
 
 local flags = {}
 local targets = {}
 
 --strip the dashes off the command line arguments, check for some bat formatting on flags
-for argument in arg do
-  if  ((string.sub(argument, 1, 1) == "-") && ~(string.sub(argument,2,2) == "-")) then
+for _,argument in ipairs(arg) do
+  if  ((string.sub(argument, 1, 1) == "-") and not(string.sub(argument,2,2) == "-")) then
     print("arguments require two dashes!")
     os.exit(1)
-  elseif ((string.sub(argument,1,1) == "-" && (string.sub(argument, 2, 2) == "-")) then 
+  elseif ((string.sub(argument,1,1) == "-") and (string.sub(argument, 2, 2) == "-")) then 
     flags[#flags + 1] = string.sub(argument, 3)
   else
     targets[#targets + 1] = argument
+  end
 end
 
 if #targets < 1 then
@@ -27,23 +28,31 @@ if #targets > 1 then
   os.exit(1)
 end
 
-local possibleFlags = {"ignore", "commentDelimiter", "recursive", "signature"}
-local configFile = getParam.getInput(flags, "config")
+local possibleFlags = {"startingLine", "endingLine", "ignore", "commentDelimiter", "recursive", "signature"}
+local configFile = getInput.getParam(flags, "config")
 
-for flag in flags do
-  if (~table.find(possibleFlags, flag)) && (flag ~= "config") then
+
+for _,flag in ipairs(flags) do
+  isFlagValid = false
+  flagName = string.sub(1, string.find(flag, ":") - 1)
+  for _,possibleFlag in ipairs(possibleFlags) do
+    if flagName == possibleFlag then
+	  isFlagValid = true
+	end
+  end
+  if (not isFlagValid) and (not flag == "config") then
     print("did not recognize flag " .. flag)
-    print("\nsee README.md for options")_
+    print("\nsee README.md for options")
     os.exit(1)
   end
 end
 
-local config = {["startingLine"],["endingLine"],["ignore"],["commentDelimiter"],["recursive"],["signature"]}
+local config = {["startingLine"] = 1, ["endingLine"] = 1, ["ignore"] = "", ["commentDelimiter"] = "", ["recursive"] = 0, ["signature"] = nil}
 
 if configFile then
   configFileTable = fileWrapper.getFileAsTable(configFile)
-  for possibleFlag in possibleFlags do
-    currentParam = getParam.getInput(configTable, possibleFlag)
+  for _,possibleFlag in ipairs(possibleFlags) do
+    currentParam = getInput.getParam(configTable, possibleFlag)
     if currentParam then
       config[string.sub(flag, 1, string.find(flag,":"))] = currentParam
 	else
@@ -52,8 +61,9 @@ if configFile then
   end
 end
 
-for flag in flags do
-  config[string.sub(flag, 1, string.find(flag,":"))] = string.sub(flag, string.sub(flag, string.find(flag, ":") + 1))
+for _,flag in ipairs(flags) do
+  flagCutoff = string.find(flag,":")
+  config[string.sub(flag, 1, flagCutoff - 1)] = string.sub(flag, flagCutoff + 1, #flag)
 end
 
 local startLine = tonumber(config["startingLine"])
@@ -67,14 +77,15 @@ end
 if #config["commentDelimiter"] > 2 then
   print("surely you're not working with a lang that uses THAT for comments?")
   os.exit(1)
+end
 
 --TODO: add functionality for ignore, recursive, and signature flags
 
-for target in targets do
+for _,target in ipairs(targets) do
   
   currentTargetTable = fileWrapper.getFileAsTable(target)
   
-  if endline > #currentTargetTable then
+  if endLine > #currentTargetTable then
     print("target " .. target .. " does not have " .. tostring(endlines) .. " number of lines" )
 	os.exit(1)
   end
@@ -86,6 +97,7 @@ for target in targets do
     if #currentTargetTable[i] > longestLineLen then
 	  longestLineLen = #currentTargetTable[i]
 	  longestLineIndex = i
+	end
   end 
   
   for i = startLine, endLine do
@@ -95,40 +107,40 @@ for target in targets do
 	
 	newChars = {}
 	
-	for j in #config["commentDelimiter"] do
+	for j = 1, #config["commentDelimiter"] do
 	  newChars[#newChars + 1] = string.sub(config["commentDelimiter"], j, j)
 	end
 	
-	for j in 1, numPrefixSpaces do
+	for j = 1, numPrefixSpaces do
 	  newChars[#newChars + 1] = " "
 	end
 	
-	for j in #currentTargetTable[i] do
+	for j = 1, #currentTargetTable[i] do
 	  newChars[#newChars + 1] = string.sub(currentTargetTable[i], j, j)
 	end
 	
-	for j in 1, numPostfixSpaces do 
+	for j = 1, numPostfixSpaces do 
 	  newChars[#newChars + 1] = " "
 	end
 	
-	for j in #config["commentDelimiter"] do
+	for j = 1, #config["commentDelimiter"] do
 	  newChars[#newChars + 1] = string.sub(config["commentDelimiter"], j, j)
 	end
 	
 	currentTargetTable[i] = table.concat(newChars)
-
   end
-  
+	
   local charToWrite = string.sub(config["commentDelimiter"], 1, 1)
   local lineToAppend = {}
-  for j in 1, #currentTargetTable[longestLineIndex] do
+  
+  for j = 1, #currentTargetTable[longestLineIndex] do
     lineToAppend[#lineToAppend + 1] = charToWrite
   end
   
   local lineToAppendAsString = table.concat(lineToAppend)
   
   table.insert(currentTargetTable, startLine, lineToAppendAsString)
-  table.insert(currentTargetTable, endLine + 1, lineToAppendAsString)
+  table.insert(currentTargetTable, endLine + 2, lineToAppendAsString)
   
   fileWrapper.writeTableToFile(currentTargetTable, target)
   
