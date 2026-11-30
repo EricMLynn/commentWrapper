@@ -1,11 +1,11 @@
-simple lua script for wrapping comments in a file with the comment delimiter of your choice
+simple lua script for boxing up comments all pretty
 
-gotta already have lua installed (maybe i should make a 'standalone' version...)
+gotta already have lua installed, also gotta git clone my "LuaUtilsE" project into your CommentWrapper dir for it to work (maybe i should make a 'standalone' version, with like, an installer and stuff...)
 
 usage: 
-lua commentWrapper.lua [OPTIONS] [TARGET]
+lua commentWrapper.lua [OPTIONS] [TARGETS]
 
-TARGET must be a file you want your comments wrapped in, 
+TARGETS must be a space-separated list of files you want the script to change 
 or a directory in which you want all files' comments wrapped
 
 
@@ -15,15 +15,11 @@ OPTIONS:
 
 --endingLine:y
 
---ignore:x,y,z                  ignore a comma-separated list of lines (--ignore:1 is practical for things like bash or python scripts, but does not ignore any lines by default)
-
 --commentDelimiter:x            where x is your comment delimiter (i.e. --commentDelimiter:# for python, --commentDelimiter:-- for lua. defaults to lua comments)
-
---recursive:1                   recursive, pretty's up all comments in all files from TARGET through all child dirs. defaults to not being recursive
   
 --config:x                      where x is a configuration file for this program (example included in this package, its pretty simple). any other explicitly called flags supercede this config tho
 
---signature:x                   where x is a comment you want to leave at the top of all files. Inserts comment block on the first line that is NOT on the ignore list. defaults to no signature
+--signature:x                   where x is a comment you want to leave after endingLine
 
 
 

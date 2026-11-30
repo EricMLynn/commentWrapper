@@ -47,14 +47,14 @@ for _,flag in ipairs(flags) do
   end
 end
 
-local config = {["startingLine"] = 1, ["endingLine"] = 1, ["ignore"] = "", ["commentDelimiter"] = "", ["recursive"] = 0, ["signature"] = nil}
+local config = {["startingLine"] = 1, ["endingLine"] = 1, ["commentDelimiter"] = "--", ["signature"] = nil}
 
 if configFile then
   configFileTable = fileWrapper.getFileAsTable(configFile)
   for _,possibleFlag in ipairs(possibleFlags) do
-    currentParam = getInput.getParam(configTable, possibleFlag)
+    currentParam = getInput.getParam(configFileTable, possibleFlag)
     if currentParam then
-      config[string.sub(flag, 1, string.find(flag,":"))] = currentParam
+      config[string.sub(possibleFlag, 1, string.find(possibleFlag,":"))] = currentParam
 	else
 	  print("in config file " .. configFile .. " param " .. possibleFlag .. " not found. Continuing anyway")
     end
@@ -79,7 +79,7 @@ if #config["commentDelimiter"] > 2 then
   os.exit(1)
 end
 
---TODO: add functionality for ignore, recursive, and signature flags
+--TODO: add functionality for ignore and recursive
 
 for _,target in ipairs(targets) do
   
@@ -92,6 +92,12 @@ for _,target in ipairs(targets) do
   
   local longestLineLen = 0
   local longestLineIndex = 0
+  
+  if config["signature"] then
+    table.insert(currentTargetTable, endLine+1, "")
+	table.insert(currentTargetTable, endLine+2, config["signature"])
+	endLine = endLine + 2
+  end
   
   for i = startLine, endLine do
     if #currentTargetTable[i] > longestLineLen then
@@ -117,7 +123,7 @@ for _,target in ipairs(targets) do
 	local numPrefixSpaces = (diff//2) + 1 -- this is apparently the syntax for integer division, rounding down
 	local numPostfixSpaces = (diff - numPrefixSpaces) +1
 	
-	newChars = {}
+	local newChars = {}
 	
 	for j = 1, #config["commentDelimiter"] do
 	  newChars[#newChars + 1] = string.sub(config["commentDelimiter"], j, j)
