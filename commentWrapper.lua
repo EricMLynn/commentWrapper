@@ -101,6 +101,18 @@ for _,target in ipairs(targets) do
   end 
   
   for i = startLine, endLine do
+    startsWithDelim = true
+	for j = 1, #config["commentDelimiter"] do
+	  if not (string.sub(currentTargetTable[i], j, j) == string.sub(config["commentDelimiter"], j, j)) then
+	    startsWithDelim = false
+      end
+	end
+	
+	if startsWithDelim then
+	  currentTargetTable[i] = string.sub(currentTargetTable[i], #config["commentDelimiter"] + 1, #currentTargetTable[i])
+	end
+  
+  
     local diff = longestLineLen - #currentTargetTable[i]
 	local numPrefixSpaces = (diff//2) + 1 -- this is apparently the syntax for integer division, rounding down
 	local numPostfixSpaces = (diff - numPrefixSpaces) +1
