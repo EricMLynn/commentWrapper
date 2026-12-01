@@ -92,7 +92,11 @@ for _,target in ipairs(targets) do
   
   local longestLineLen = 0
   local longestLineIndex = 0
-  
+
+  if(config["signature"] == "") then
+    config["signature"] = nil
+  end
+
   if config["signature"] then
     table.insert(currentTargetTable, endLine+1, "")
 	table.insert(currentTargetTable, endLine+2, config["signature"])

@@ -1,15 +1,21 @@
 
-simple lua script for boxing up comments all pretty (example: THIS README!)
+---------------------------------------------------------------------------------------
+--    simple lua script for boxing up comments all pretty (example: THIS README!)    --
+--                                                                                   --
+--                 prerequisites: have git and lua already installed                 --
+-- (maybe i should make a 'standalone' version, with like, an installer and stuff...)--
+---------------------------------------------------------------------------------------
 
-prerequisites: have git and lua already installed
-(maybe i should make a 'standalone' version, with like, an installer and stuff...)
+***********************************************************************************
+*                      install instructions on Windows/Linux:                     *
+***********************************************************************************
 
-install instructions on Windows/Linux:
 -Open up a terminal (i.e. Powershell on Windows) and run the following commands:
 >cd <folder_you_want_to_install_to>
 >git clone https://github.com/EricMLynn/commentWrapper
 >cd commentWrapper
 >git clone https://github.com/EricMLynn/LuaUtilsE
+
 
 usage: 
 lua path\to\commentWrapper.lua [OPTIONS] [TARGETS]
