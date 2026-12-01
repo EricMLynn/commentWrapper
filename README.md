@@ -1,9 +1,18 @@
-simple lua script for boxing up comments all pretty
 
-gotta already have lua installed, also gotta git clone my "LuaUtilsE" project into your CommentWrapper dir for it to work (maybe i should make a 'standalone' version, with like, an installer and stuff...)
+simple lua script for boxing up comments all pretty (example: THIS README!)
+
+prerequisites: have git and lua already installed
+(maybe i should make a 'standalone' version, with like, an installer and stuff...)
+
+install instructions on Windows/Linux:
+-Open up a terminal (i.e. Powershell on Windows) and run the following commands:
+>cd <folder_you_want_to_install_to>
+>git clone https://github.com/EricMLynn/commentWrapper
+>cd commentWrapper
+>git clone https://github.com/EricMLynn/LuaUtilsE
 
 usage: 
-lua commentWrapper.lua [OPTIONS] [TARGETS]
+lua path\to\commentWrapper.lua [OPTIONS] [TARGETS]
 
 TARGETS must be a space-separated list of files you want the script to change 
 or a directory in which you want all files' comments wrapped
