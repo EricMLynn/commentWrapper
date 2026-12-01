@@ -1,5 +1,3 @@
-local is_windows = package.config:sub(1, 1) == "\\"
-
 local fileWrapper = require("LuaUtilsE.fileWrapper")
 local getInput = require("LuaUtilsE.getInput")
 
@@ -28,14 +26,21 @@ if #targets > 1 then
   os.exit(1)
 end
 
-local possibleFlags = {"startingLine", "endingLine", "ignore", "commentDelimiter", "recursive", "signature"}
-local configFile = getInput.getParam(flags, "config")
+local config = {
+["startingLine"] = 1, 
+["endingLine"] = 1, 
+["commentDelimiter"] = "--", 
+["signature"] = nil,
+["width"] = nil,
+["align"] = "center"
+}
 
+local configFile = getInput.getParam(flags, "config")
 
 for _,flag in ipairs(flags) do
   isFlagValid = false
   flagName = string.sub(1, string.find(flag, ":") - 1)
-  for _,possibleFlag in ipairs(possibleFlags) do
+  for possibleFlag,_ in ipairs(config) do
     if flagName == possibleFlag then
 	  isFlagValid = true
 	end
@@ -47,11 +52,9 @@ for _,flag in ipairs(flags) do
   end
 end
 
-local config = {["startingLine"] = 1, ["endingLine"] = 1, ["commentDelimiter"] = "--", ["signature"] = nil}
-
 if configFile then
   configFileTable = fileWrapper.getFileAsTable(configFile)
-  for _,possibleFlag in ipairs(possibleFlags) do
+  for possibleFlag,_ in ipairs(config) do
     currentParam = getInput.getParam(configFileTable, possibleFlag)
     if currentParam then
       config[string.sub(possibleFlag, 1, string.find(possibleFlag,":"))] = currentParam
@@ -79,6 +82,19 @@ if #config["commentDelimiter"] > 2 then
   os.exit(1)
 end
 
+if(config["signature"] == "") then
+  config["signature"] = nil
+end
+
+if(config["width"] == "") then
+  config["width"] = nil
+end
+
+if not ((config["align"] == "left") or (config["align"] == "right") or (config["align"] == "center") ) then
+  print("align not set, defaulting to center")
+  config["align"] = "center"
+end
+
 --TODO: add functionality for ignore and recursive
 
 for _,target in ipairs(targets) do
@@ -93,16 +109,14 @@ for _,target in ipairs(targets) do
   local longestLineLen = 0
   local longestLineIndex = 0
 
-  if(config["signature"] == "") then
-    config["signature"] = nil
-  end
-
+  --insert a blank line and the signature, if it's there
   if config["signature"] then
     table.insert(currentTargetTable, endLine+1, "")
 	table.insert(currentTargetTable, endLine+2, config["signature"])
 	endLine = endLine + 2
   end
   
+  --find longest line in the file
   for i = startLine, endLine do
     if #currentTargetTable[i] > longestLineLen then
 	  longestLineLen = #currentTargetTable[i]
@@ -110,7 +124,11 @@ for _,target in ipairs(targets) do
 	end
   end 
   
+  
+  --for loop for comment-wrapping each individual line
   for i = startLine, endLine do
+  
+    --find out if first 1-2 characters of the line are denoting it as a comment
     startsWithDelim = true
 	for j = 1, #config["commentDelimiter"] do
 	  if not (string.sub(currentTargetTable[i], j, j) == string.sub(config["commentDelimiter"], j, j)) then
@@ -118,6 +136,7 @@ for _,target in ipairs(targets) do
       end
 	end
 	
+	--edit comment delims out of line, since we're gonna wrap them all in comments anyway
 	if startsWithDelim then
 	  currentTargetTable[i] = string.sub(currentTargetTable[i], #config["commentDelimiter"] + 1, #currentTargetTable[i])
 	end
@@ -125,7 +144,7 @@ for _,target in ipairs(targets) do
   
     local diff = longestLineLen - #currentTargetTable[i]
 	local numPrefixSpaces = (diff//2) + 1 -- this is apparently the syntax for integer division, rounding down
-	local numPostfixSpaces = (diff - numPrefixSpaces) +1
+	local numPostfixSpaces = (diff - numPrefixSpaces) +2
 	
 	local newChars = {}
 	
@@ -151,20 +170,18 @@ for _,target in ipairs(targets) do
 	
 	currentTargetTable[i] = table.concat(newChars)
   end
-	
+
+  --wrap the commented section with a full line of the comment delimiter
+  --(the "top" and "bottom" of the comment box)
   local charToWrite = string.sub(config["commentDelimiter"], 1, 1)
   local lineToAppend = {}
-  
   for j = 1, #currentTargetTable[longestLineIndex] do
     lineToAppend[#lineToAppend + 1] = charToWrite
   end
-  
-  local lineToAppendAsString = table.concat(lineToAppend)
-  
+  local lineToAppendAsString = table.concat(lineToAppend)  
   table.insert(currentTargetTable, startLine, lineToAppendAsString)
   table.insert(currentTargetTable, endLine + 2, lineToAppendAsString)
   
   fileWrapper.writeTableToFile(currentTargetTable, target)
   
 end
-
